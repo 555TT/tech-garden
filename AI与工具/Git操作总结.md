@@ -69,7 +69,7 @@ git remote -v
 git remote add origin <远程仓库地址>
 ```
 
-（origin：远程仓库的默认名称）
+（origin：远程仓库约定俗成的名称）
 
 更改远程仓库地址，例如要从https方式改为ssh
 
@@ -102,7 +102,7 @@ git push -u origin main
 git branch --set-upstream-to=origin/main main	# 设置本地 main 跟踪远程 origin/main，此后git pull和git push时就不用指定分支了。
 ```
 
-设置了关联分支后，因为本地main分支和远程main分支是不相关的分支，此时直接拉取会报错：
+设置了关联分支后，因为本地main分支和远程main分支是不相关的分支，两个分支没有共同祖先commit，此时直接拉取会报错：
 
 ```tex
 fatal: refusing to merge unrelated histories
@@ -111,7 +111,7 @@ fatal: refusing to merge unrelated histories
 所以这次拉取的时候要设置一下允许合并不相关的分支
 
 ```bash
-git pull --allow-unrelated-histories
+git pull --allow-unrelated-histories --no-rebase // --no-rebase指定为merge合并方式
 ```
 
 因为是不相关的分支拉取，可能会有冲突，此时拉取会弹出一个文本编辑，直接关闭就好了。
@@ -120,6 +120,12 @@ git pull --allow-unrelated-histories
 
 ```bash
 git push
+```
+
+或者直接强制push
+
+```bash
+git push -u origin main --force
 ```
 
 ## 暂存与提交
