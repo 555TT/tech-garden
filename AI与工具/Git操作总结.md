@@ -316,15 +316,9 @@ git branch feature/GGB dev #根据dev分支创建新的名为feature/GGB的分�
 
 如果是在本地仓库创建的分支，要把这个分支推送到远程仓库，push时要指定推送的远程仓库分支。例如我要把新创建的feature/GGB分支推送到远程仓库就要执行
 
-git push --set-upstream origin feature/GGB
-
-或者先在远程创建好feature/GGB分支，将执行git pull将新分支拉取到本地，然后设置本地feature/GGB关联远程仓库的feature/GGB分支
-
 ```bash
-git branch --set-upstream-to=origin/feature/GGB feature/GGB
+git push --set-upstream origin feature/GGB
 ```
-
-然后再执行git push
 
 2. 切换分支
 
@@ -336,9 +330,29 @@ git switch 目标分支名 #新版git推荐使用git switch 而不是git checkou
 
 3. 删除分支
 
+（1）如果想把一个分支在本地仓库删除，然后同步到远程仓库
+
+①删除本地分支
+
 ```bash
 git branch -d dev #删除dev分支
 ```
+
+这里的 `-d` 是安全删除，只有 Git 确认该分支的修改已经合并，才会允许删除。
+
+②删除远程分支
+
+```bash
+git push origin --delete feature
+```
+
+（2）如果要给分支已经在远程仓库删除过了，想清理本地记录，例如远程仓库已经把dev分支删了，但是本地执行git branch -a还显示这个分支
+
+```bash
+git fetch --prune
+```
+
+执行git pull是不能将远程仓库上的分支删除 同步过来的。
 
 ## 分支合并
 
@@ -374,6 +388,30 @@ git rebase
 ![img](../assets/images/git-notes/04.png)
 
 需要强调的是，c2和c3是新的c2和c3，虽然提交内容和原来的一样，但是commit hash值是不同的。 
+
+## 拉取/推送
+
+```
+git push # 将本地的新提交推送到远程仓库
+```
+
+**push之前要先拉取最新的代码**，养成习惯！
+
+或者强制push：
+
+```
+git push --force #将远程仓库强制更新为你的本地仓库，这很危险！！！
+git pull # 拉取远程仓库最新的commit
+```
+
+ **git pull=git fetch + git merge/rebase**。git fetch命令用于从远程仓库获取最新的代码提交和分支信息，但它**不会将获取到的内容应用到你的工作目录或当前分支**，也不会改变你本地仓库的历史记录。相当于是将远程仓库的最新信息下载到你的本地仓库，你可以通过git merge或git rebase将这些更新合并到你的当前分支。
+
+拉取时指定合并方式
+
+```bash
+git pull --no-rebase origin master // 采用merge方式将origin master合并到本地master
+git pull --rebase origin master // 采用rebase方式将origin master合并到本地master
+```
 
 ## 用 worktree 并行处理多个分支
 
@@ -456,39 +494,45 @@ git worktree remove ../repo-hotfix # 强制移除
 
 临时切到别的分支修问题，或复用本地已有的提交排查版本，可以用 `worktree`。需要让两份仓库独立演进，或在两个目录里分别检出并维护自己的 `dev` 分支，可以用 `clone`。
 
-# 四、远程协作
+# 四、git规范
 
-## 拉取/推送
+## 分支规范
 
-```bash 
-git push # 将本地的新提交推送到远程仓库
-```
+分支命名要用`-`连接而不是`_`，例如`feature/equity-card-list`而不是`feature/equity_card_list`。
 
-**push之前要先拉取最新的代码**，养成习惯！
+前缀要分类
 
-或者强制push：
+| 前缀    | 用途                                       | 示例                      |
+| ------- | ------------------------------------------ | ------------------------- |
+| feature | 新功能开发                                 | feature/user-login        |
+| bugfix  | bug修复                                    | bugfix/login-timeout      |
+| hotfix  | 紧急线上修复                               | hotfix/pay-crash          |
+| release | 版本发布准备                               | release/v2.1.0            |
+| chore   | 构建/工具/日常维护清理，.gitignore的修改等 | chore/update-dependencies |
 
-```bash
-git push --force #将远程仓库强制更新为你的本地仓库，这很危险！！！
-```
+分支名可以带上工单/需求单号，例如feature/pms-188249-user-login
 
-```bash
-git pull # 拉取远程仓库最新的commit
-```
+## commit message规范
 
- **git pull=git fetch+ git merge**
+一个commit message的推荐格式：\<type\>(scope):\<description\>
 
-git fetch
+八种类型，覆盖日常提交
 
-git fetch命令用于从远程仓库获取最新的代码提交和分支信息，但它**不会将获取到的内容应用到你的工作目录或当前分支**，也不会改变你本地仓库的历史记录。相当于是将远程仓库的最新信息下载到你的本地仓库，你可以通过git merge或git rebase将这些更新合并到你的当前分支。
+| type     | 含义      | 示例                                        |
+| -------- | --------- | ------------------------------------------- |
+| feat     | 新增功能  | feat(user):添加用户登录功能                 |
+| fix      | 修复bug   | fix(api):修复接口超时                       |
+| docs     | 文档更新  | docs:(appconfig):同步appconfig的接口文档    |
+| style    | 代码格式  | style(appconfig):go fmt 格式化appconfig代码 |
+| refactor | 代码重构  | refactor(appconfig):重构配置保存逻辑        |
+| perf     | 性能优化  | perf(appconfig):优化缓存命中率              |
+| test     | 测试相关  | test(appconfig):增加单元测试                |
+| chore    | 构建/工具 | chore:升级gin依赖版本                       |
 
+1. message末尾不加句号，最好不要超过50个字符
+2. 一个commit最好只改动一个问题
 
-
-# 五、git规范
-
-1. 分支命名要用`-`连接而不是`_`，例如`feature/equity-card-list`而不是`feature/equity_card_list`
-
-# 六、必要配置
+# 五、必要配置
 
 1. 给git开梯子
 
@@ -588,18 +632,16 @@ ssh-keygen -t rsa -b 4096 -C "你的邮箱"
 
 然后将公钥保存到github的ssh key
 
-# 七、其它
+# 六、其它
 
-
-
-2.为什么有的命令参数前面是一个-有的是两个--？例如git log --all和git log -a都可以？
+1.为什么有的命令参数前面是一个-有的是两个--？例如git log --all和git log -a都可以？
 
 - 短选项 (`-`)：方便快速输入，适合常用的、简单的操作。例如，`-p` 比 `--patch` 快得多。
 - 长选项 (`--`)：虽然输入稍长，但可读性极强，含义明确，不易混淆。`--graph` 比 `-g` (如果存在的话) 清楚多了。这对于复杂的命令和脚本尤其重要
 
 可以简单理解为一个短横线是简写两个短横线是完整单词
 
-3.idea、pycharm等JetBrains的ide中，文件的颜色状态：
+2.idea、pycharm等JetBrains的ide中，文件的颜色状态：
 
 ![img](../assets/images/git-notes/06.png)
 
