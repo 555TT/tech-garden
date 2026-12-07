@@ -13,3 +13,6 @@ todo：
 2. 包名规范、文件名规范
 3. git tree 
 
+4. git stash
+5. git pull = git fetch + git merge / git rebase
+6. origin/master 和master之间的merge

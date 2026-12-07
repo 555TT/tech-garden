@@ -130,7 +130,7 @@ git push -u origin main --force
 
 ## 暂存与提交
 
-1. 将已经修改的文件或新增的文件添加到暂存区：git add
+1.将已经修改的文件或新增的文件添加到暂存区：git add
 
 添加指定文件：
 
@@ -160,7 +160,9 @@ git add .
 git add *.js
 ```
 
-2. 将已经添加到暂存区的文件提交到仓库：git commit
+
+
+2.将已经添加到暂存区的文件提交到仓库：git commit
 
 ```bash
 git commit -m "提交信息"
@@ -176,7 +178,7 @@ git commit -m "提交信息"
 
 另一种ide中的做法，直接对指定文件执行git commit file1 file2 -m "..."，但这种方式无法提交上新增的还没被git追踪的文件。
 
-3. **显示当前git仓库的状态（最常用）**
+3.**显示当前git仓库的状态（最常用）**
 
 ```bash
 git status
@@ -184,7 +186,7 @@ git status
 
 git status主要在检查工作区、暂存区、当前提交三块内容的差异。主要回答了几个问题：有没有文件被修改但还没 add、有没有文件已经 add但还没 commit、有没有新文件 、有没有删除文件 、有没有冲突、当前是落后于远程仓库还是提前于远程仓库。通过git status你都能知道，执行git add .和git commit之前你都应该执行一把git status，所以这个命令是最核心的命令。
 
-4. git diff
+4.git diff
 
 ①查看工作区和暂存区的差异，也就是“改了，还没add的内容”。能清楚的看到每个改动的文件添加了哪些行、删除了哪些行。
 
@@ -241,20 +243,27 @@ git diff还有很多高级用法，实际用到了可以再搜索。
 
 ## 撤销与回退
 
-如果你已经把 commit push 到远程仓库了，但又想撤回它。
+①把文件从暂存区中拿出来，即已经对git add的文件取消暂存。
 
-情况一：只是想撤回某个提交的更改，但保留历史记录：
+```bash
+git restore --staged .  #将所有暂存的文件取消暂存
+git restore --staged main.go # 取消暂存指定的文件
+```
+
+②如果你已经 commit了，甚至已经 push 到远程仓库了，但又想撤回它。
+
+方式一：只是想撤回某个提交的更改，但保留历史记录：
 
 使用 revert，它会**创建一个新的 commit 来“反做”指定的提交**。
 
 ```bash
 git revert <commit_hash>
-git push origin <branch_name>
+git push
 ```
 
 这种方式就是用一个新的commit来删除掉那次commit修改的文件
 
-情况二：想完全删除某个已经 push 的提交，比如误提交了密码/大文件/隐私信息：
+方式二：想完全删除某个已经 push 的提交，比如误提交了密码/大文件/隐私信息：
 
 使用 reset + 强制 push（危险，谨慎使用）
 
@@ -263,10 +272,20 @@ git push origin <branch_name>
 git reset --hard <commit_hash>
 
 # 强制推送到远程
-git push origin <branch_name> --force
+git push  --force
 ```
 
 就是直接回退到某个提交！！
+
+git reset的三种参数：
+
+```bash
+git reset --soft
+git reset --mixd
+git reset --hard
+```
+
+
 
 # 三、分支管理
 
@@ -362,7 +381,7 @@ git rebase
 
 以下命令从原仓库根目录执行。`git worktree` 用来管理工作目录，路径开头的 `../` 表示上一级目录，因此新工作目录会和原仓库并排放置。
 
-### 检出已有分支
+**检出已有分支**
 
 ```bash
 git worktree add ../repo-dev dev
@@ -374,7 +393,7 @@ git worktree add ../repo-dev dev
 
 这条命令给当前仓库添加 `repo-dev` 工作目录，并在里面检出已有的 `dev` 分支。
 
-### 新建分支并检出
+**新建分支并检出**
 
 ```bash
 git worktree add -b fix/bug ../repo-fix main
@@ -385,7 +404,7 @@ git worktree add -b fix/bug ../repo-fix main
 - `../repo-fix` 是新工作目录的路径。
 - `main` 是新分支的起点，Git 从 `main` 当前指向的提交创建 `fix/bug`。
 
-### 检出指定提交
+**检出指定提交**
 
 ```bash
 git worktree add --detach ../repo-check abc1234
@@ -396,7 +415,7 @@ git worktree add --detach ../repo-check abc1234
 - `../repo-check` 是新工作目录的路径。
 - `abc1234` 是要检出的提交哈希，实际使用时替换成目标提交的哈希。
 
-### 查看工作目录
+**查看工作目录**
 
 ```bash
 git worktree list
@@ -404,7 +423,7 @@ git worktree list
 
 - `list` 列出该仓库的工作目录、各自的路径、当前提交，以及检出的分支或 `detached HEAD` 状态。
 
-### 移动工作目录
+**移动工作目录**
 
 ```bash
 git worktree move ../repo-fix ../repo-hotfix
@@ -414,10 +433,11 @@ git worktree move ../repo-fix ../repo-hotfix
 - `../repo-fix` 是当前路径。
 - `../repo-hotfix` 是移动后的路径。
 
-### 移除工作目录
+**移除工作目录**
 
 ```bash
 git worktree remove ../repo-hotfix
+git worktree remove ../repo-hotfix # 强制移除
 ```
 
 - `remove` 移除工作目录及其登记记录，保留对应的分支。
@@ -425,7 +445,9 @@ git worktree remove ../repo-hotfix
 
 **Git 默认不允许同一个本地分支同时在两个工作目录中检出。** 如果只是要查看同一份代码，可以用 `--detach` 检出该分支指向的提交。
 
-### 为什么用 worktree，在其它目录中再 clone 一份也可以吗？
+---
+
+**为什么用 worktree，在其它目录中再 clone 一份也可以吗？**
 
 两种方式都可以在不同目录里同时处理不同分支。区别在于这些目录是否共享同一个 Git 仓库。
 
