@@ -16,7 +16,7 @@
 
 ## 博客站点
 
-仓库根目录已经包含 GitHub Pages 静态入口。推送到 `main` 或 `Development` 分支后，工作流会自动发布站点：
+仓库根目录已经包含 GitHub Pages 静态入口。推送到 `main` 后，工作流会检查文章索引、正文、图片和目录，通过后自动发布站点。
 
 `https://555tt.github.io/tech-garden/`
 
@@ -27,3 +27,19 @@ python3 -m http.server 4173
 ```
 
 然后访问 `http://127.0.0.1:4173/`。
+
+## 文章维护
+
+在栏目目录添加 Markdown 文件后，同步更新 `posts.js` 中的文章信息。栏目下的 `README.md` 用作目录说明，不显示为文章。
+
+本地运行浏览器检查可以使用以下命令。
+
+```bash
+npm ci
+npx playwright install chromium
+npm test
+```
+
+Markdown 解析和 HTML 清理库随站点一起发布。更新依赖后运行 `npm run vendor`，并提交 `third_party` 中的更新。
+
+`开发技术/Golang/结构体内存对齐.md` 当前为空文件，站点会显示空正文提示。补充原文后即可显示正文。

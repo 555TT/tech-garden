@@ -1,0 +1,14 @@
+{
+  "private": true,
+  "scripts": {
+    "vendor": "node scripts/copy-libraries.cjs",
+    "test": "node scripts/audit-links.cjs && node scripts/test-site.cjs"
+  },
+  "dependencies": {
+    "dompurify": "3.5.2",
+    "marked": "18.4.4"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}
