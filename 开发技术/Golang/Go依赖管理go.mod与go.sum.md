@@ -169,7 +169,7 @@ v0.0.0 - 20240227163752 - 401108e1b7e7
 # 查看当前选中的模块版本及替换关系。
 go list -m all
 
-# 预览依赖整理差异，不修改 go.mod 和 go.sum；适用于本项目的 Go 1.23。
+# 预览依赖整理差异，不修改 go.mod 和 go.sum
 go mod tidy -diff
 
 # 根据实际依赖关系整理文件，会修改 go.mod 和 go.sum。

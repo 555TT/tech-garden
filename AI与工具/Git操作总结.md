@@ -69,7 +69,7 @@ git remote -v
 git remote add origin <远程仓库地址>
 ```
 
-（origin：远程仓库的默认名称）
+（origin：远程仓库约定俗成的名称）
 
 更改远程仓库地址，例如要从https方式改为ssh
 
@@ -102,7 +102,7 @@ git push -u origin main
 git branch --set-upstream-to=origin/main main	# 设置本地 main 跟踪远程 origin/main，此后git pull和git push时就不用指定分支了。
 ```
 
-设置了关联分支后，因为本地main分支和远程main分支是不相关的分支，此时直接拉取会报错：
+设置了关联分支后，因为本地main分支和远程main分支是不相关的分支，两个分支没有共同祖先commit，此时直接拉取会报错：
 
 ```tex
 fatal: refusing to merge unrelated histories
@@ -111,7 +111,7 @@ fatal: refusing to merge unrelated histories
 所以这次拉取的时候要设置一下允许合并不相关的分支
 
 ```bash
-git pull --allow-unrelated-histories
+git pull --allow-unrelated-histories --no-rebase // --no-rebase指定为merge合并方式
 ```
 
 因为是不相关的分支拉取，可能会有冲突，此时拉取会弹出一个文本编辑，直接关闭就好了。
@@ -122,9 +122,15 @@ git pull --allow-unrelated-histories
 git push
 ```
 
+或者直接强制push
+
+```bash
+git push -u origin main --force
+```
+
 ## 暂存与提交
 
-1. 将已经修改的文件或新增的文件添加到暂存区：git add
+1.将已经修改的文件或新增的文件添加到暂存区：git add
 
 添加指定文件：
 
@@ -154,7 +160,9 @@ git add .
 git add *.js
 ```
 
-2. 将已经添加到暂存区的文件提交到仓库：git commit
+
+
+2.将已经添加到暂存区的文件提交到仓库：git commit
 
 ```bash
 git commit -m "提交信息"
@@ -170,7 +178,7 @@ git commit -m "提交信息"
 
 另一种ide中的做法，直接对指定文件执行git commit file1 file2 -m "..."，但这种方式无法提交上新增的还没被git追踪的文件。
 
-3. **显示当前git仓库的状态（最常用）**
+3.**显示当前git仓库的状态（最常用）**
 
 ```bash
 git status
@@ -178,7 +186,7 @@ git status
 
 git status主要在检查工作区、暂存区、当前提交三块内容的差异。主要回答了几个问题：有没有文件被修改但还没 add、有没有文件已经 add但还没 commit、有没有新文件 、有没有删除文件 、有没有冲突、当前是落后于远程仓库还是提前于远程仓库。通过git status你都能知道，执行git add .和git commit之前你都应该执行一把git status，所以这个命令是最核心的命令。
 
-4. git diff
+4.git diff
 
 ①查看工作区和暂存区的差异，也就是“改了，还没add的内容”。能清楚的看到每个改动的文件添加了哪些行、删除了哪些行。
 
@@ -235,20 +243,27 @@ git diff还有很多高级用法，实际用到了可以再搜索。
 
 ## 撤销与回退
 
-如果你已经把 commit push 到远程仓库了，但又想撤回它。
+①把文件从暂存区中拿出来，即已经对git add的文件取消暂存。
 
-情况一：只是想撤回某个提交的更改，但保留历史记录：
+```bash
+git restore --staged .  #将所有暂存的文件取消暂存
+git restore --staged main.go # 取消暂存指定的文件
+```
+
+②如果你已经 commit了，甚至已经 push 到远程仓库了，但又想撤回它。
+
+方式一：只是想撤回某个提交的更改，但保留历史记录：
 
 使用 revert，它会**创建一个新的 commit 来“反做”指定的提交**。
 
 ```bash
 git revert <commit_hash>
-git push origin <branch_name>
+git push
 ```
 
 这种方式就是用一个新的commit来删除掉那次commit修改的文件
 
-情况二：想完全删除某个已经 push 的提交，比如误提交了密码/大文件/隐私信息：
+方式二：想完全删除某个已经 push 的提交，比如误提交了密码/大文件/隐私信息：
 
 使用 reset + 强制 push（危险，谨慎使用）
 
@@ -257,10 +272,20 @@ git push origin <branch_name>
 git reset --hard <commit_hash>
 
 # 强制推送到远程
-git push origin <branch_name> --force
+git push  --force
 ```
 
 就是直接回退到某个提交！！
+
+git reset的三种参数：
+
+```bash
+git reset --soft
+git reset --mixd
+git reset --hard
+```
+
+
 
 # 三、分支管理
 
@@ -291,15 +316,9 @@ git branch feature/GGB dev #根据dev分支创建新的名为feature/GGB的分�
 
 如果是在本地仓库创建的分支，要把这个分支推送到远程仓库，push时要指定推送的远程仓库分支。例如我要把新创建的feature/GGB分支推送到远程仓库就要执行
 
-git push --set-upstream origin feature/GGB
-
-或者先在远程创建好feature/GGB分支，将执行git pull将新分支拉取到本地，然后设置本地feature/GGB关联远程仓库的feature/GGB分支
-
 ```bash
-git branch --set-upstream-to=origin/feature/GGB feature/GGB
+git push --set-upstream origin feature/GGB
 ```
-
-然后再执行git push
 
 2. 切换分支
 
@@ -311,9 +330,29 @@ git switch 目标分支名 #新版git推荐使用git switch 而不是git checkou
 
 3. 删除分支
 
+（1）如果想把一个分支在本地仓库删除，然后同步到远程仓库
+
+①删除本地分支
+
 ```bash
 git branch -d dev #删除dev分支
 ```
+
+这里的 `-d` 是安全删除，只有 Git 确认该分支的修改已经合并，才会允许删除。
+
+②删除远程分支
+
+```bash
+git push origin --delete feature
+```
+
+（2）如果要给分支已经在远程仓库删除过了，想清理本地记录，例如远程仓库已经把dev分支删了，但是本地执行git branch -a还显示这个分支
+
+```bash
+git fetch --prune
+```
+
+执行git pull是不能将远程仓库上的分支删除 同步过来的。
 
 ## 分支合并
 
@@ -350,11 +389,9 @@ git rebase
 
 需要强调的是，c2和c3是新的c2和c3，虽然提交内容和原来的一样，但是commit hash值是不同的。 
 
-# 四、远程协作
-
 ## 拉取/推送
 
-```bash 
+```
 git push # 将本地的新提交推送到远程仓库
 ```
 
@@ -362,27 +399,140 @@ git push # 将本地的新提交推送到远程仓库
 
 或者强制push：
 
-```bash
-git push --force #将远程仓库强制更新为你的本地仓库，这很危险！！！
 ```
-
-```bash
+git push --force #将远程仓库强制更新为你的本地仓库，这很危险！！！
 git pull # 拉取远程仓库最新的commit
 ```
 
- **git pull=git fetch+ git merge**
+ **git pull=git fetch + git merge/rebase**。git fetch命令用于从远程仓库获取最新的代码提交和分支信息，但它**不会将获取到的内容应用到你的工作目录或当前分支**，也不会改变你本地仓库的历史记录。相当于是将远程仓库的最新信息下载到你的本地仓库，你可以通过git merge或git rebase将这些更新合并到你的当前分支。
 
-git fetch
+拉取时指定合并方式
 
-git fetch命令用于从远程仓库获取最新的代码提交和分支信息，但它**不会将获取到的内容应用到你的工作目录或当前分支**，也不会改变你本地仓库的历史记录。相当于是将远程仓库的最新信息下载到你的本地仓库，你可以通过git merge或git rebase将这些更新合并到你的当前分支。
+```bash
+git pull --no-rebase origin master // 采用merge方式将origin master合并到本地master
+git pull --rebase origin master // 采用rebase方式将origin master合并到本地master
+```
 
+## 用 worktree 并行处理多个分支
 
+`git worktree` 可以给同一个 Git 仓库增加工作目录。比如当前分支还有未提交的改动，这时要紧急修另一个分支，或复现某个部署版本，就可以在新目录里操作，原来的改动留在原地。
 
-# 五、git规范
+以下命令从原仓库根目录执行。`git worktree` 用来管理工作目录，路径开头的 `../` 表示上一级目录，因此新工作目录会和原仓库并排放置。
 
-1. 分支命名要用`-`连接而不是`_`，例如`feature/equity-card-list`而不是`feature/equity_card_list`
+**检出已有分支**
 
-# 六、必要配置
+```bash
+git worktree add ../repo-dev dev
+```
+
+- `add` 创建一个工作目录。
+- `../repo-dev` 是新工作目录的路径。
+- `dev` 是要在新目录中检出的已有本地分支。
+
+这条命令给当前仓库添加 `repo-dev` 工作目录，并在里面检出已有的 `dev` 分支。
+
+**新建分支并检出**
+
+```bash
+git worktree add -b fix/bug ../repo-fix main
+```
+
+- `add` 创建一个工作目录。
+- `-b fix/bug` 创建名为 `fix/bug` 的分支并检出它。
+- `../repo-fix` 是新工作目录的路径。
+- `main` 是新分支的起点，Git 从 `main` 当前指向的提交创建 `fix/bug`。
+
+**检出指定提交**
+
+```bash
+git worktree add --detach ../repo-check abc1234
+```
+
+- `add` 创建一个工作目录。
+- `--detach` 让新目录的 `HEAD` 直接指向提交。
+- `../repo-check` 是新工作目录的路径。
+- `abc1234` 是要检出的提交哈希，实际使用时替换成目标提交的哈希。
+
+**查看工作目录**
+
+```bash
+git worktree list
+```
+
+- `list` 列出该仓库的工作目录、各自的路径、当前提交，以及检出的分支或 `detached HEAD` 状态。
+
+**移动工作目录**
+
+```bash
+git worktree move ../repo-fix ../repo-hotfix
+```
+
+- `move` 移动工作目录，同时更新 Git 记录的路径。
+- `../repo-fix` 是当前路径。
+- `../repo-hotfix` 是移动后的路径。
+
+**移除工作目录**
+
+```bash
+git worktree remove ../repo-hotfix
+git worktree remove ../repo-hotfix # 强制移除
+```
+
+- `remove` 移除工作目录及其登记记录，保留对应的分支。
+- `../repo-hotfix` 是要移除的工作目录路径。默认需要先处理目录中的未提交改动和未跟踪文件。
+
+**Git 默认不允许同一个本地分支同时在两个工作目录中检出。** 如果只是要查看同一份代码，可以用 `--detach` 检出该分支指向的提交。
+
+---
+
+**为什么用 worktree，在其它目录中再 clone 一份也可以吗？**
+
+两种方式都可以在不同目录里同时处理不同分支。区别在于这些目录是否共享同一个 Git 仓库。
+
+- `git worktree` 给现有仓库增加工作目录。每个目录有独立的工作文件和暂存区，但共享分支和提交历史。比如在新目录的 `fix/bug` 分支提交后，原目录立刻就能用 `git log fix/bug` 看到这次提交。
+- `git clone` 创建独立的仓库。两个仓库可以各自检出 `dev`，各自提交。如果是从远程克隆，原仓库里尚未推送的提交需要另行同步。
+
+临时切到别的分支修问题，或复用本地已有的提交排查版本，可以用 `worktree`。需要让两份仓库独立演进，或在两个目录里分别检出并维护自己的 `dev` 分支，可以用 `clone`。
+
+# 四、git规范
+
+## 分支规范
+
+分支命名要用`-`连接而不是`_`，例如`feature/equity-card-list`而不是`feature/equity_card_list`。
+
+前缀要分类
+
+| 前缀    | 用途                                       | 示例                      |
+| ------- | ------------------------------------------ | ------------------------- |
+| feature | 新功能开发                                 | feature/user-login        |
+| bugfix  | bug修复                                    | bugfix/login-timeout      |
+| hotfix  | 紧急线上修复                               | hotfix/pay-crash          |
+| release | 版本发布准备                               | release/v2.1.0            |
+| chore   | 构建/工具/日常维护清理，.gitignore的修改等 | chore/update-dependencies |
+
+分支名可以带上工单/需求单号，例如feature/pms-188249-user-login
+
+## commit message规范
+
+一个commit message的推荐格式：\<type\>(scope):\<description\>
+
+八种类型，覆盖日常提交
+
+| type     | 含义      | 示例                                        |
+| -------- | --------- | ------------------------------------------- |
+| feat     | 新增功能  | feat(user):添加用户登录功能                 |
+| fix      | 修复bug   | fix(api):修复接口超时                       |
+| docs     | 文档更新  | docs:(appconfig):同步appconfig的接口文档    |
+| style    | 代码格式  | style(appconfig):go fmt 格式化appconfig代码 |
+| refactor | 代码重构  | refactor(appconfig):重构配置保存逻辑        |
+| perf     | 性能优化  | perf(appconfig):优化缓存命中率              |
+| test     | 测试相关  | test(appconfig):增加单元测试                |
+| chore    | 构建/工具 | chore:升级gin依赖版本                       |
+
+1. message末尾不加句号，最好不要超过50个字符
+2. 一个commit最好只改动一个问题
+
+# 五、必要配置
 
 1. 给git开梯子
 
@@ -482,18 +632,16 @@ ssh-keygen -t rsa -b 4096 -C "你的邮箱"
 
 然后将公钥保存到github的ssh key
 
-# 七、其它
+# 六、其它
 
-
-
-2.为什么有的命令参数前面是一个-有的是两个--？例如git log --all和git log -a都可以？
+1.为什么有的命令参数前面是一个-有的是两个--？例如git log --all和git log -a都可以？
 
 - 短选项 (`-`)：方便快速输入，适合常用的、简单的操作。例如，`-p` 比 `--patch` 快得多。
 - 长选项 (`--`)：虽然输入稍长，但可读性极强，含义明确，不易混淆。`--graph` 比 `-g` (如果存在的话) 清楚多了。这对于复杂的命令和脚本尤其重要
 
 可以简单理解为一个短横线是简写两个短横线是完整单词
 
-3.idea、pycharm等JetBrains的ide中，文件的颜色状态：
+2.idea、pycharm等JetBrains的ide中，文件的颜色状态：
 
 ![img](../assets/images/git-notes/06.png)
 
